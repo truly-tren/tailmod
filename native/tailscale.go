@@ -256,7 +256,7 @@ func TailscaleDial(ts C.Tailscale, network *C.char, addr *C.char) C.TailscaleCon
 	}
 	netStr := C.GoString(network)
 	addrStr := C.GoString(addr)
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 6*time.Second)
 	defer cancel()
 	log.Printf("Dialing %s (%s)...", addrStr, netStr)
 	conn, err := n.srv.Dial(ctx, netStr, addrStr)

@@ -18,13 +18,22 @@ import net.minecraft.network.chat.Component;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicLong;
 
 public class TailnetScreen extends Screen {
 
     private static final int DEFAULT_MC_PORT = 25565;
     private static final long DOUBLE_CLICK_MS = 400;
+    private static final ExecutorService PING_POOL = Executors.newFixedThreadPool(8, r -> {
+        Thread t = new Thread(r, "tailmod-ping");
+        t.setDaemon(true);
+        return t;
+    });
 
     private final Screen parent;
+    private final AtomicLong refreshGen = new AtomicLong(0);
     private PeerList peerList;
     private Button connectBtn;
     private EditBox portField;
@@ -109,10 +118,10 @@ public class TailnetScreen extends Screen {
 
     private void refreshPeers() {
         if (peerList == null || connectBtn == null) return;
-        peerList.clearAll();
-        connectBtn.active = false;
+        final long gen = refreshGen.incrementAndGet();
+        final int targetPort = getPort();
 
-        Thread.ofVirtual().name("tailmod-peer-refresh").start(() -> {
+        Thread refreshThread = new Thread(() -> {
             var cfg = TailModClient.getConfig();
             List<PeerEntry> entries = TailModClient.getNode().peers().stream()
                     .sorted(Comparator
@@ -123,24 +132,44 @@ public class TailnetScreen extends Screen {
                     .map(PeerEntry::new)
                     .toList();
 
-            minecraft.execute(() -> entries.forEach(peerList::addPeer));
+            minecraft.execute(() -> {
+                if (refreshGen.get() != gen || peerList == null) return;
+                PeerEntry prev = peerList.getSelected();
+                String prevHost = prev != null ? prev.peer.hostName() : null;
+                peerList.clearAll();
+                entries.forEach(peerList::addPeer);
+                connectBtn.active = false;
+                if (prevHost != null) {
+                    for (PeerEntry e : entries) {
+                        if (prevHost.equals(e.peer.hostName())) {
+                            peerList.setSelected(e);
+                            connectBtn.active = !e.peer.ipv4().isEmpty();
+                            break;
+                        }
+                    }
+                }
+            });
 
-            // SLP-пинг для онлайн пиров
             for (PeerEntry e : entries) {
+                if (refreshGen.get() != gen) return;
                 if (!e.peer.online() || e.peer.ipv4().isEmpty()) continue;
                 final PeerEntry entry = e;
-                Thread.ofVirtual().name("tailmod-slp-" + e.peer.hostName()).start(() -> {
+                PING_POOL.execute(() -> {
+                    if (refreshGen.get() != gen) return;
                     SlpPinger.Result r = SlpPinger.ping(
-                            TailModClient.getNode(), entry.peer.ipv4(), DEFAULT_MC_PORT);
+                            TailModClient.getNode(), entry.peer.ipv4(), targetPort);
                     if (r != null) entry.slpResult = r;
                 });
-                Thread.ofVirtual().name("tailmod-lan-" + e.peer.hostName()).start(() -> {
+                PING_POOL.execute(() -> {
+                    if (refreshGen.get() != gen) return;
                     LanDiscovery.LanInfo lan = LanDiscovery.queryPeer(
                             TailModClient.getNode(), entry.peer.ipv4());
                     if (lan != null) entry.lanInfo = lan;
                 });
             }
-        });
+        }, "tailmod-peer-refresh");
+        refreshThread.setDaemon(true);
+        refreshThread.start();
     }
 
     private int getPort() {
@@ -167,8 +196,6 @@ public class TailnetScreen extends Screen {
                         "127.0.0.1:" + TailProxy.LOCAL_PORT, ServerData.Type.OTHER),
                 false, null);
     }
-
-    // --- inner classes ---
 
     private class PeerList extends ObjectSelectionList<PeerEntry> {
         PeerList(net.minecraft.client.Minecraft mc, int width, int height, int top, int itemHeight) {
@@ -200,14 +227,11 @@ public class TailnetScreen extends Screen {
             var cfg = TailModClient.getConfig();
             boolean fav = cfg.isFavorite(peer.hostName());
 
-            // Звёздочка справа
             String star = fav ? "§e★" : "§7☆";
             g.text(font, star, x + w - 14, y + 4, 0xFFFFFFFF, false);
 
-            // Имя
             g.text(font, peer.displayName(), x + 2, y + 2, 0xFFFFFFFF, true);
 
-            // Статус строка — IP + online/offline + SLP
             String online = "§" + (peer.online() ? "a" : "c")
                     + Component.translatable(peer.online()
                             ? "gui.tailmod.status_online"
@@ -222,7 +246,6 @@ public class TailnetScreen extends Screen {
                 g.text(font, peer.ipv4() + "  " + online, x + 2, y + 14, 0xFFAAAAAA, false);
             }
 
-            // LAN-мир
             LanDiscovery.LanInfo lan = lanInfo;
             if (lan != null) {
                 g.text(font, "§b⬡ LAN: §f" + lan.motd(), x + 2, y + 24, 0xFFAAAAAA, false);
@@ -236,17 +259,15 @@ public class TailnetScreen extends Screen {
             double ex = event.x();
             int starLeft = getX() + getWidth() - 20;
 
-            // Клик по звёздочке — переключить избранное
             if (ex >= starLeft) {
                 TailModClient.getConfig().toggleFavorite(peer.hostName());
-                refreshPeers(); // пересортировать
+                refreshPeers();
                 return true;
             }
 
             peerList.setSelected(this);
             connectBtn.active = !peer.ipv4().isEmpty();
 
-            // Двойной клик — коннект
             long now = System.currentTimeMillis();
             if (now - lastClickTime < DOUBLE_CLICK_MS && !peer.ipv4().isEmpty())
                 connectToSelected();

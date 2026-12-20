@@ -11,10 +11,6 @@ import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.atomic.AtomicLong;
 
-/**
- * Modern SLP ping (1.7+) через tsnet-соединение.
- * Отправляет Handshake + Status Request, читает JSON-ответ.
- */
 public class SlpPinger {
 
     private static final Logger LOGGER = LoggerFactory.getLogger("tailmod");
@@ -27,7 +23,7 @@ public class SlpPinger {
         AtomicLong connRef = new AtomicLong(0);
         Result[] out = {null};
 
-        Thread t = Thread.ofVirtual().start(() -> {
+        Thread t = new Thread(() -> {
             long conn = node.dialSilent(ip, port);
             if (conn == 0) return;
             connRef.set(conn);
@@ -37,7 +33,9 @@ public class SlpPinger {
                 LibTailscale.INSTANCE.TailscaleConnClose(conn);
                 connRef.set(0);
             }
-        });
+        }, "tailmod-slp");
+        t.setDaemon(true);
+        t.start();
 
         try { t.join(TIMEOUT_MS); } catch (InterruptedException ignored) {}
 
@@ -57,7 +55,6 @@ public class SlpPinger {
             if (LibTailscale.INSTANCE.TailscaleConnWrite(conn, packet, packet.length) <= 0)
                 return null;
 
-            // Читаем: [VarInt length] [VarInt packetId=0] [VarInt strLen] [JSON bytes]
             int totalLen = readVarInt(conn);
             if (totalLen <= 0) return null;
             int packetId = readVarInt(conn);
@@ -77,19 +74,17 @@ public class SlpPinger {
     }
 
     private static byte[] buildStatusPacket(String host, int port) throws Exception {
-        // Handshake data
         ByteArrayOutputStream data = new ByteArrayOutputStream();
-        writeVarInt(data, 0x00);        // packet ID
-        writeVarInt(data, 0);           // protocol version (0 = ping)
-        writeString(data, host);        // server address
-        data.write((port >> 8) & 0xFF); // port high byte
-        data.write(port & 0xFF);        // port low byte
-        writeVarInt(data, 1);           // next state: status
+        writeVarInt(data, 0x00);
+        writeVarInt(data, 0);
+        writeString(data, host);
+        data.write((port >> 8) & 0xFF);
+        data.write(port & 0xFF);
+        writeVarInt(data, 1);
 
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         writeVarInt(out, data.size());
         out.write(data.toByteArray());
-        // Status request (length=1, id=0)
         out.write(0x01);
         out.write(0x00);
         return out.toByteArray();
