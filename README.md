@@ -35,7 +35,7 @@ TailMod embeds a full Tailscale node (via [tsnet](https://pkg.go.dev/tailscale.c
 
 | Dependency | Version |
 |---|---|
-| Minecraft | 26.1.2 |
+| Minecraft | 26.3 |
 | Fabric Loader | >=0.19.1 |
 | Fabric API | 0.149.1+26.1.2 |
 | [ModMenu](https://modrinth.com/mod/modmenu) | 21.0.3 (optional) |
