@@ -254,11 +254,18 @@ func TailscaleDial(ts C.Tailscale, network *C.char, addr *C.char) C.TailscaleCon
 	if n == nil {
 		return 0
 	}
-	conn, err := n.srv.Dial(context.Background(), C.GoString(network), C.GoString(addr))
+	netStr := C.GoString(network)
+	addrStr := C.GoString(addr)
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+	log.Printf("Dialing %s (%s)...", addrStr, netStr)
+	conn, err := n.srv.Dial(ctx, netStr, addrStr)
 	if err != nil {
 		n.errmsg = err.Error()
+		log.Printf("TailscaleDial(%s) error: %v", addrStr, err)
 		return 0
 	}
+	log.Printf("Dialed %s OK", addrStr)
 	return newConn(&connEntry{conn: conn})
 }
 
@@ -278,6 +285,7 @@ func TailscaleConnRead(c C.TailscaleConn, buf *C.char, bufLen C.int) C.int {
 	}
 	if err != nil {
 		e.errmsg = err.Error()
+		log.Printf("TailscaleConnRead error: %v", err)
 		return -1
 	}
 	return C.int(n)
@@ -293,6 +301,7 @@ func TailscaleConnWrite(c C.TailscaleConn, buf *C.char, bufLen C.int) C.int {
 	n, err := e.conn.Write(goBuf)
 	if err != nil {
 		e.errmsg = err.Error()
+		log.Printf("TailscaleConnWrite error: %v", err)
 		return -1
 	}
 	return C.int(n)
