@@ -231,7 +231,7 @@ public class TailnetScreen extends Screen {
 
         @Override
         public boolean mouseClicked(MouseButtonEvent event, boolean bl) {
-            if (event.button() != 0) return false;
+            if (event.button() != com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT) return false;
 
             double ex = event.x();
             int starLeft = getX() + getWidth() - 20;
