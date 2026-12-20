@@ -5,7 +5,8 @@
   "client": [
     "TitleScreenMixin",
     "ConnectScreenMixin",
-    "LanServerPingerMixin"
+    "LanServerPingerMixin",
+    "MinecraftDisconnectMixin"
   ],
   "injectors": {
     "defaultRequire": 1

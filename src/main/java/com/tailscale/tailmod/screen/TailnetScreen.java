@@ -61,7 +61,7 @@ public class TailnetScreen extends Screen {
                 Component.literal("Port")
         ));
         portField.setMaxLength(5);
-        portField.setValue(String.valueOf(DEFAULT_MC_PORT));
+        portField.setValue(String.valueOf(TailModClient.getConfig().getLastPort()));
 
         connectBtn = addRenderableWidget(Button.builder(
                 Component.translatable("gui.tailmod.connect"),
@@ -71,7 +71,7 @@ public class TailnetScreen extends Screen {
 
         addRenderableWidget(Button.builder(
                 Component.translatable("gui.tailmod.refresh"),
-                btn -> refreshPeers()
+                btn -> { saveTypedPort(); refreshPeers(); }
         ).bounds(width / 2 - 100, height - 52, 202, 20).build());
 
         addRenderableWidget(Button.builder(
@@ -80,6 +80,12 @@ public class TailnetScreen extends Screen {
         ).bounds(width / 2 + 58, height - 28, 44, 20).build());
 
         refreshPeers();
+    }
+
+    @Override
+    public void removed() {
+        super.removed();
+        saveTypedPort();
     }
 
     @Override
@@ -172,16 +178,25 @@ public class TailnetScreen extends Screen {
         refreshThread.start();
     }
 
+    private void saveTypedPort() {
+        if (portField == null) return;
+        try {
+            int p = Integer.parseInt(portField.getValue().trim());
+            if (p > 0 && p < 65536) TailModClient.getConfig().setLastPort(p);
+        } catch (NumberFormatException ignored) {}
+    }
+
     private int getPort() {
         try {
             int p = Integer.parseInt(portField.getValue().trim());
-            return (p > 0 && p < 65536) ? p : DEFAULT_MC_PORT;
+            return (p > 0 && p < 65536) ? p : TailModClient.getConfig().getLastPort();
         } catch (NumberFormatException e) {
-            return DEFAULT_MC_PORT;
+            return TailModClient.getConfig().getLastPort();
         }
     }
 
     void connectToSelected() {
+        saveTypedPort();
         PeerEntry selected = peerList.getSelected();
         if (selected == null) return;
         String ip = selected.peer.ipv4();
@@ -190,7 +205,7 @@ public class TailnetScreen extends Screen {
         LanDiscovery.LanInfo lan = selected.lanInfo;
         int mcPort = (lan != null) ? lan.port() : getPort();
         TailModClient.setTarget(ip, mcPort);
-        ConnectScreen.startConnecting(parent, minecraft,
+        ConnectScreen.startConnecting(this, minecraft,
                 new ServerAddress("127.0.0.1", TailProxy.LOCAL_PORT),
                 new ServerData(selected.peer.displayName() + ":" + mcPort,
                         "127.0.0.1:" + TailProxy.LOCAL_PORT, ServerData.Type.OTHER),
