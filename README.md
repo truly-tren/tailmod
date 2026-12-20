@@ -1,4 +1,6 @@
-# TailMod — Tailscale for Minecraft
+# TailMod — Tailscale for Minecraft (26.3 Fork)
+
+> Fork of [Marker284/tailmod](https://github.com/Marker284/tailmod) updated for **Minecraft 26.3**.
 
 **Play with friends on your private Tailnet without port forwarding, without public servers.**
 
@@ -18,7 +20,7 @@ TailMod embeds a full Tailscale node (via [tsnet](https://pkg.go.dev/tailscale.c
 - **LAN world sharing** — friends who open "Open to LAN" appear in TailnetScreen automatically; connect with one click just like a real LAN game
 - **Auto-reconnect** — on restart the mod silently reconnects using saved credentials (no re-login needed)
 - **Browser auth** — no auth key required; log in via browser the first time, done
-- **SLP ping** — shows server version and player count (`3/20 | 1.21.4 | 12ms`) for each online peer
+- **SLP ping** — shows server version and player count (`3/20 | 26.3 | 12ms`) for each online peer
 - **Favorites** — star ★ any peer to pin them to the top
 - **Online first** — online peers always sorted above offline ones
 - **Double-click to connect** — works like the normal multiplayer screen
@@ -34,16 +36,16 @@ TailMod embeds a full Tailscale node (via [tsnet](https://pkg.go.dev/tailscale.c
 | Dependency | Version |
 |---|---|
 | Minecraft | 26.1.2 |
-| Fabric Loader | 0.19.1 |
+| Fabric Loader | >=0.19.1 |
 | Fabric API | 0.149.1+26.1.2 |
-| [ModMenu](https://modrinth.com/mod/modmenu) | 18.0.0-alpha.8 (optional) |
+| [ModMenu](https://modrinth.com/mod/modmenu) | 21.0.3 (optional) |
 
 ---
 
 ## Installation
 
-1. Install [Fabric Loader 0.19.1](https://fabricmc.net/) for Minecraft 26.1.2
-2. Drop `tailmod-0.1.1.jar` into your `.minecraft/mods/` folder
+1. Install [Fabric Loader](https://fabricmc.net/) (`>=0.19.1`) for **Minecraft 26.3**
+2. Drop **Fabric API (`0.170.0+26.3`)** and `tailmod-0.1.2.jar` (from [Releases](https://github.com/truly-tren/tailmod/releases)) into your `.minecraft/mods/` folder
 3. Launch the game — the **Tailnet** button appears next to **Multiplayer** on the title screen
 
 ### First login
@@ -146,8 +148,8 @@ go build -buildmode=c-shared -mod=vendor `
 ### Build the mod jar
 
 ```bash
-./gradlew build
-# Output: build/libs/tailmod-0.1.1.jar
+gradle build
+# Output: build/libs/tailmod-0.1.2.jar
 ```
 
 ---
