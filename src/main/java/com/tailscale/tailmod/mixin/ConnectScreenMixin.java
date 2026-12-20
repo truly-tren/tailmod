@@ -50,13 +50,13 @@ public abstract class ConnectScreenMixin extends Screen {
                         return;
                     }
                     if (cur != TailModClient.State.STARTING) {
-                        mc.execute(() -> mc.setScreen(new TailnetScreen(savedParent)));
+                        mc.execute(() -> mc.gui.setScreen(new TailnetScreen(savedParent)));
                         return;
                     }
                 }
             });
         } else {
-            mc.execute(() -> mc.setScreen(new TailnetScreen(savedParent)));
+            mc.execute(() -> mc.gui.setScreen(new TailnetScreen(savedParent)));
         }
     }
 

@@ -25,7 +25,7 @@ public abstract class MultiplayerScreenMixin extends Screen {
     private void tailmod$addTailnetButton(CallbackInfo ci) {
         addRenderableWidget(Button.builder(
                 Component.translatable("gui.tailmod.open"),
-                btn -> minecraft.setScreen(new TailnetScreen(this))
+                btn -> minecraft.gui.setScreen(new TailnetScreen(this))
         ).bounds(width / 2 + 158, height - 52, 74, 20).build());
     }
 }

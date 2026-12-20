@@ -52,13 +52,13 @@ public class TailModSettingsScreen extends Screen {
 
         addRenderableWidget(Button.builder(
                 Component.translatable("gui.cancel"),
-                btn -> minecraft.setScreen(parent)
+                btn -> minecraft.gui.setScreen(parent)
         ).bounds(cx + 4, cy + 18, 98, 20).build());
 
         if (TailModClient.getState() == TailModClient.State.READY) {
             addRenderableWidget(Button.builder(
                     Component.translatable("gui.tailmod.settings_disconnect"),
-                    btn -> { TailModClient.shutdown(); minecraft.setScreen(parent); }
+                    btn -> { TailModClient.shutdown(); minecraft.gui.setScreen(parent); }
             ).bounds(cx - 100, cy + 42, 202, 20).build());
         }
 
@@ -100,7 +100,7 @@ public class TailModSettingsScreen extends Screen {
         cfg.setAuthKey(keyField.getValue().trim());
         cfg.setUdpPorts(parsePorts(portsField.getValue()));
         cfg.save();
-        minecraft.setScreen(parent);
+        minecraft.gui.setScreen(parent);
     }
 
     private static String portsToString(List<Integer> ports) {

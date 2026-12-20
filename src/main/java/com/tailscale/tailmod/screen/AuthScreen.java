@@ -4,6 +4,8 @@ import com.tailscale.tailmod.TailModClient;
 import com.tailscale.tailmod.TailModConfig;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
+import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -63,7 +65,7 @@ public class AuthScreen extends Screen {
                     if (TailModClient.getState() == TailModClient.State.STARTING) {
                         TailModClient.shutdown();
                     }
-                    minecraft.setScreen(parent);
+                    minecraft.gui.setScreen(parent);
                 }
         ).bounds(cx - 75, cy + 66, 148, 20).build());
 
@@ -117,7 +119,7 @@ public class AuthScreen extends Screen {
 
     @Override
     public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
-        if (keyField.isFocused() && event.key() == 257) { // GLFW_KEY_ENTER
+        if (keyField.isFocused() && (event.key() == InputConstants.KEY_RETURN || event.key() == InputConstants.KEY_NUMPADENTER)) { // GLFW_KEY_ENTER
             submit();
             return true;
         }
@@ -148,7 +150,7 @@ public class AuthScreen extends Screen {
                 cfg.save();
                 statusMsg   = Component.translatable("gui.tailmod.auth_connected").getString();
                 statusColor = 0xFF55FF55;
-                minecraft.setScreen(new TailnetScreen(parent));
+                minecraft.gui.setScreen(new TailnetScreen(parent));
             } else {
                 String err = TailModClient.getLastError();
                 statusMsg         = err != null ? err
@@ -170,7 +172,7 @@ public class AuthScreen extends Screen {
             if (success) {
                 statusMsg   = Component.translatable("gui.tailmod.auth_connected").getString();
                 statusColor = 0xFF55FF55;
-                minecraft.setScreen(new TailnetScreen(parent));
+                minecraft.gui.setScreen(new TailnetScreen(parent));
             } else {
                 String err = TailModClient.getLastError();
                 statusMsg              = err != null ? err

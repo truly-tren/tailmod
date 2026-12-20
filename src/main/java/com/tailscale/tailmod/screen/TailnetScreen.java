@@ -40,7 +40,7 @@ public class TailnetScreen extends Screen {
     protected void init() {
         TailModClient.State st = TailModClient.getState();
         if (st == TailModClient.State.IDLE || st == TailModClient.State.ERROR) {
-            minecraft.execute(() -> minecraft.setScreen(new AuthScreen(parent)));
+            minecraft.execute(() -> minecraft.gui.setScreen(new AuthScreen(parent)));
             return;
         }
 
@@ -67,7 +67,7 @@ public class TailnetScreen extends Screen {
 
         addRenderableWidget(Button.builder(
                 Component.translatable("gui.cancel"),
-                btn -> minecraft.setScreen(parent)
+                btn -> minecraft.gui.setScreen(parent)
         ).bounds(width / 2 + 58, height - 28, 44, 20).build());
 
         refreshPeers();
@@ -85,7 +85,7 @@ public class TailnetScreen extends Screen {
         if (st == TailModClient.State.STARTING) wasStarting = true;
 
         if (st == TailModClient.State.ERROR || st == TailModClient.State.IDLE) {
-            minecraft.setScreen(new AuthScreen(parent));
+            minecraft.gui.setScreen(new AuthScreen(parent));
             return;
         }
 

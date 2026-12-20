@@ -38,7 +38,7 @@ public abstract class TitleScreenMixin extends Screen {
 
         addRenderableWidget(Button.builder(
                 Component.translatable("gui.tailmod.open"),
-                btn -> minecraft.setScreen(new TailnetScreen(this))
+                btn -> minecraft.gui.setScreen(new TailnetScreen(this))
         ).bounds(x + w + 4, y, w, h).build());
     }
 }
