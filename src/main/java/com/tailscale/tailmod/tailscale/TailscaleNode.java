@@ -101,7 +101,7 @@ public class TailscaleNode implements AutoCloseable {
      * Возвращает хэндл TailscaleConn (передаётся в TailProxy).
      */
     public long dial(String ip, int port) throws IOException {
-        String addr = ip + ":" + port;
+        String addr = formatHostPort(ip, port);
         long conn = LibTailscale.INSTANCE.TailscaleDial(handle, "tcp", addr);
         if (conn == 0) throw new IOException("TailscaleDial(" + addr + "): " + errmsg());
         return conn;
@@ -120,7 +120,7 @@ public class TailscaleNode implements AutoCloseable {
     }
 
     public long dialUdp(String ip, int port) {
-        String addr = ip + ":" + port;
+        String addr = formatHostPort(ip, port);
         long conn = LibTailscale.INSTANCE.TailscaleDial(handle, "udp", addr);
         if (conn == 0) LOGGER.warn("[tailmod] UDP dial({}) failed: {}", addr, errmsg());
         return conn;
@@ -130,6 +130,12 @@ public class TailscaleNode implements AutoCloseable {
     public void close() {
         LibTailscale.INSTANCE.TailscaleClose(handle);
         started = false;
+    }
+
+    private static String formatHostPort(String ip, int port) {
+        return ip.contains(":") && !ip.startsWith("[")
+                ? "[" + ip + "]:" + port
+                : ip + ":" + port;
     }
 
     // --- helpers ---
